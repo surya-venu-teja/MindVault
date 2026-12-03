@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Privacy lock: this page is forbidden from contacting ANY server. No fonts, no scripts, no images, no requests. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://api.github.com; manifest-src 'self'; worker-src 'self'; font-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>MindVault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e1e1e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#1e1e1e;--bg2:#252526;--bg3:#2f2f33;--fg:#dcddde;--muted:#8a8f98;--accent:#8b6cef;--accent2:#a88bfa;--border:#3a3a3f;--code:#2a2a2e;--hl:rgba(255,208,0,.35);--danger:#e5534b;--ok:#3fb950;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Ubuntu,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+body.light{--bg:#ffffff;--bg2:#f6f6f7;--bg3:#e9e9ec;--fg:#222326;--muted:#6b6f76;--accent:#7048e8;--accent2:#6741d9;--border:#dcdce0;--code:#f1f1f3;--hl:rgba(255,208,0,.5)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px}
+button{font:inherit;color:inherit;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ghost{background:transparent;border-color:transparent;padding:4px 8px}
+button.ghost:hover{background:var(--bg3)}
+button.danger{color:var(--danger)}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 10px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+/* ---------- gate (welcome / unlock) ---------- */
+#gate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:50;overflow:auto;padding:24px}
+.gate-box{max-width:760px;width:100%}
+.gate-box h1{font-size:30px;margin:0 0 6px}
+.gate-box h1 span{color:var(--accent)}
+.gate-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0}
+.card input{width:100%}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg3);color:var(--muted)}
+.shield{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--ok);border-radius:8px;padding:10px 14px;margin-top:16px;font-size:14px}
+.err{color:var(--danger);font-size:13px;min-height:18px}
+.unlock{max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+
+/* ---------- app layout ---------- */
+#app{display:grid;grid-template-columns:260px 1fr 270px;grid-template-rows:1fr 26px;height:100vh}
+#app.no-left{grid-template-columns:0 1fr 270px}
+#app.no-right{grid-template-columns:260px 1fr 0}
+#app.no-left.no-right{grid-template-columns:0 1fr 0}
+#left,#right{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#right{border-right:none;border-left:1px solid var(--border)}
+.side-top{display:flex;justify-content:space-between;padding:8px 6px;border-bottom:1px solid var(--border)}
+.side-top button{padding:5px 6px;font-size:16px;line-height:1}
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tabs button{flex:1;border:none;border-radius:0;background:transparent;padding:8px 4px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--fg);border-bottom-color:var(--accent)}
+.pane{flex:1;overflow:auto;padding:6px 0}
+.tree-folder,.tree-file{padding:4px 10px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;border-radius:4px;margin:0 6px}
+.tree-folder{color:var(--muted);font-weight:600}
+.tree-file:hover,.tree-folder:hover{background:var(--bg3)}
+.tree-file.active{background:var(--accent);color:#fff}
+.empty{padding:16px;color:var(--muted);font-size:13px}
+#searchBox{margin:8px;width:calc(100% - 16px)}
+.result{padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border)}
+.result:hover{background:var(--bg3)}
+.result b{display:block;font-size:14px}
+.result small{color:var(--muted);font-size:12px;display:block;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.tagrow{display:flex;justify-content:space-between;padding:4px 14px;cursor:pointer;font-size:14px}
+.tagrow:hover{background:var(--bg3)}
+.vault-label{padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+
+#main{display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.topbar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--border);min-height:46px}
+#crumb{color:var(--muted);font-size:13px;white-space:nowrap}
+#title{flex:1;min-width:60px;font-size:18px;font-weight:600;border:1px solid transparent;background:transparent;padding:4px 6px}
+#title:hover{border-color:var(--border)}
+#title:focus{border-color:var(--accent)}
+.seg{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;border-radius:0;padding:5px 10px;font-size:13px;background:transparent}
+.seg button.on{background:var(--accent);color:#fff}
+#workspace{flex:1;display:flex;min-height:0}
+#editor{flex:1;resize:none;border:none;border-radius:0;padding:24px 28px;font-family:var(--mono);font-size:14.5px;line-height:1.65;background:var(--bg);tab-size:4;min-width:0}
+#preview{flex:1;overflow:auto;padding:24px 34px;border-left:1px solid var(--border);line-height:1.7;min-width:0}
+#workspace.edit #preview{display:none}
+#workspace.read #editor{display:none}
+#workspace.read #preview{border-left:none}
+#preview .inner{max-width:760px;margin:0 auto}
+#welcome{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted)}
+
+/* rendered markdown */
+#preview h1,#preview h2,#preview h3,#preview h4{line-height:1.3;margin:1.2em 0 .5em}
+#preview h1{font-size:1.8em}#preview h2{font-size:1.45em}#preview h3{font-size:1.2em}
+#preview p{margin:.5em 0}
+#preview a{color:var(--accent2);text-decoration:none}
+#preview a:hover{text-decoration:underline}
+#preview a.unresolved{opacity:.6;text-decoration:underline dotted}
+#preview a.tag{background:rgba(139,108,239,.15);padding:1px 7px;border-radius:99px;font-size:.88em}
+#preview code{font-family:var(--mono);background:var(--code);padding:1px 5px;border-radius:4px;font-size:.9em}
+#preview pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow:auto}
+#preview pre code{background:none;padding:0}
+#preview pre.frontmatter{font-size:12px;color:var(--muted);border-left:3px solid var(--border)}
+#preview blockquote{margin:.6em 0;padding:2px 16px;border-left:3px solid var(--accent);color:var(--muted)}
+#preview mark{background:var(--hl);color:inherit;padding:0 2px;border-radius:2px}
+#preview table{border-collapse:collapse;margin:.8em 0}
+#preview th,#preview td{border:1px solid var(--border);padding:5px 10px}
+#preview th{background:var(--bg2)}
+#preview hr{border:none;border-top:1px solid var(--border);margin:1.5em 0}
+#preview li.task{list-style:none;margin-left:-1.3em}
+#preview li.task.done>span.t{text-decoration:line-through;color:var(--muted)}
+#preview img{max-width:100%}
+.callout{border-radius:8px;padding:10px 14px;margin:.8em 0;background:rgba(139,108,239,.1);border-left:4px solid var(--accent)}
+.callout-title{font-weight:700;margin-bottom:4px}
+.callout-warning,.callout-caution{background:rgba(229,160,75,.12);border-left-color:#e5a04b}
+.callout-danger,.callout-bug,.callout-error{background:rgba(229,83,75,.12);border-left-color:var(--danger)}
+.callout-tip,.callout-success,.callout-check{background:rgba(63,185,80,.12);border-left-color:var(--ok)}
+
+/* right panel */
+.rp-section{padding:10px 12px;border-bottom:1px solid var(--border)}
+.rp-section h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rp-item{padding:5px 6px;border-radius:4px;cursor:pointer;font-size:14px}
+.rp-item:hover{background:var(--bg3)}
+.rp-item small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#status{grid-column:1/-1;display:flex;gap:16px;justify-content:flex-end;align-items:center;padding:0 12px;font-size:12px;color:var(--muted);background:var(--bg2);border-top:1px solid var(--border)}
+#status .lock{margin-right:auto;color:var(--ok)}
+
+/* graph */
+#graph{position:absolute;inset:46px 0 0 0;background:var(--bg);z-index:5}
+#graph canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#syncState{cursor:pointer}#syncState[data-kind=err],#syncState[data-kind=pass]{color:#e5a04b}
+#graph .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted)}
+
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;z-index:40}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:10px;width:min(560px,92vw);max-height:76vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.modal .mbody{padding:18px;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:18px}
+.modal .row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.modal .row label{min-width:150px}
+.modal section{border-top:1px solid var(--border);padding-top:12px;margin-top:14px}
+.qs input{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;padding:14px 16px;font-size:16px;background:var(--bg2)}
+.qs .list{overflow:auto}
+.qs .opt{padding:8px 16px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.qs .opt.sel{background:var(--accent);color:#fff}
+.qs .opt small{opacity:.7}
+kbd{font-family:var(--mono);font-size:12px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px}
+table.keys td{padding:4px 10px 4px 0}
+
+#ac{position:fixed;z-index:30;background:var(--bg2);border:1px solid var(--border);border-radius:8px;min-width:220px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden}
+#ac .opt{padding:6px 12px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ac .opt.sel{background:var(--accent);color:#fff}
+#ac .opt small{opacity:.65;margin-left:6px}
+
+#toast{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border);padding:9px 16px;border-radius:8px;z-index:60;font-size:14px;transition:opacity .3s;pointer-events:none}
+
+@media (max-width:820px){
+  #app,#app.no-left,#app.no-right,#app.no-left.no-right{grid-template-columns:1fr}
+  #left,#right{position:fixed;top:0;bottom:26px;width:min(86vw,320px);z-index:20;transition:transform .2s ease;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  #left{left:0;transform:translateX(-105%)} #right{right:0;transform:translateX(105%)}
+  #app.show-left #left,#app.show-right #right{transform:none}
+  #modeSeg button[data-mode=split]{display:none}
+  #workspace.split #preview{display:none}
+  #editor,#preview{padding:16px}
+  #crumb{display:none}
+  #title{font-size:16px}
+  .topbar{gap:2px;padding:6px}
+  .gate-cards{grid-template-columns:1fr}
+  #status{gap:10px;font-size:11px}
+  #words{display:none}
+  .modal .row label{min-width:110px}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= GATE ======================= -->
+<div id="gate">
+  <div class="gate-box" id="gateWelcome" style="display:none">
+    <h1>🔒 Mind<span>Vault</span></h1>
+    <div class="muted">A private place for your thoughts and ideas. Markdown notes, [[links]] between ideas, backlinks, tags and a graph view.</div>
+    <div class="shield"><span>🛡️</span><div><b>Your notes stay on your devices.</b> No account, no analytics. A built-in security policy blocks every internet connection except one: the optional sync to <i>your own private</i> GitHub repository, and only data that is already encrypted goes there.</div></div>
+    <div class="gate-cards">
+      <div class="card">
+        <h3>🔐 Encrypted vault</h3>
+        <span class="badge">Recommended · works in any browser</span>
+        <div class="muted" style="font-size:14px">Notes are saved inside this browser and encrypted with your password (AES-256). Without the password they're unreadable, even to someone else using this computer.</div>
+        <input type="password" id="newPass1" placeholder="Choose a password" autocomplete="new-password">
+        <input type="password" id="newPass2" placeholder="Repeat password" autocomplete="new-password">
+        <div class="muted" style="font-size:12px">⚠️ There is no "forgot password". If you lose it, your notes cannot be recovered. Leave both empty for no password (not recommended).</div>
+        <div class="err" id="newErr"></div>
+        <button class="primary" id="btnCreateBrowser">Create my vault</button>
+      </div>
+      <div class="card">
+        <h3>📁 Folder on my computer</h3>
+        <span class="badge" id="folderBadge">Chrome / Edge / Brave</span>
+        <div class="muted" style="font-size:14px">Notes are saved as ordinary <code>.md</code> files in a folder you choose, exactly like Obsidian. You can back them up, sync them yourself, or even open an existing Obsidian vault.</div>
+        <div class="muted" style="font-size:12px">Files are plain text (not encrypted), so anyone with access to that folder can read them.</div>
+        <div class="err" id="folderErr"></div>
+        <button id="btnPickFolder">Choose a folder…</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gate-box unlock" id="gateUnlock" style="display:none">
+    <h1 style="text-align:center">🔒 Mind<span>Vault</span></h1>
+    <div class="muted" style="text-align:center">Your vault is locked.</div>
+    <input type="password" id="unlockPass" placeholder="Password" autocomplete="current-password">
+    <div class="err" id="unlockErr"></div>
+    <button class="primary" id="btnUnlock">Unlock</button>
+    <button class="ghost danger" id="btnResetVault" style="font-size:12px;margin-top:20px">Forgot password? Erase vault and start over…</button>
+  </div>
+
+  <div class="gate-box unlock" id="gateFolder" style="display:none">
+    <h1 style="text-align:center">📁 Mind<span>Vault</span></h1>
+    <div class="muted" style="text-align:center">For your safety the browser asks again before reopening a folder.</div>
+    <button class="primary" id="btnReopen">Open folder</button>
+    <div class="err" id="reopenErr"></div>
+    <button class="ghost" id="btnForgetFolder" style="font-size:13px">Use a different vault…</button>
+  </div>
+</div>
+
+<!-- ======================= APP ======================= -->
+<div id="app" class="hidden">
+  <aside id="left">
+    <div class="side-top">
+      <button class="ghost" id="bNew" title="New note (Alt+N)">📝</button>
+      <button class="ghost" id="bDaily" title="Today's daily note (Alt+D)">📅</button>
+      <button class="ghost" id="bSwitch" title="Quick switcher (Ctrl+O)">🔎</button>
+      <button class="ghost" id="bGraph" title="Graph view (Ctrl+G)">🕸️</button>
+      <button class="ghost" id="bSettings" title="Settings & backup">⚙️</button>
+      <button class="ghost" id="bHelp" title="Shortcuts & help">❔</button>
+      <button class="ghost" id="bLock" title="Lock vault (Ctrl+Shift+L)">🔒</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="files" class="on">Files</button>
+      <button data-tab="search">Search</button>
+      <button data-tab="tags">Tags</button>
+    </div>
+    <div class="pane" id="tabFiles"><div id="tree"></div></div>
+    <div class="pane hidden" id="tabSearch">
+      <input id="searchBox" placeholder="Search text, or #tag…">
+      <div id="results"></div>
+    </div>
+    <div class="pane hidden" id="tabTags"><div id="tagList"></div></div>
+    <div class="vault-label"><span id="vaultLabel"></span><span id="noteCount"></span></div>
+  </aside>
+
+  <main id="main">
+    <div class="topbar">
+      <button class="ghost" id="bToggleLeft" title="Toggle sidebar">☰</button>
+      <span id="crumb"></span>
+      <input id="title" spellcheck="false" title="Rename note (type Folder/Name to move it)">
+      <div class="seg" id="modeSeg">
+        <button data-mode="edit" title="Edit only">Edit</button>
+        <button data-mode="split" title="Edit + preview">Split</button>
+        <button data-mode="read" title="Reading view (Ctrl+E)">Read</button>
+      </div>
+      <button class="ghost" id="bDelete" title="Delete note">🗑️</button>
+      <button class="ghost" id="bToggleRight" title="Toggle backlinks panel">⧉</button>
+    </div>
+    <div id="workspace" class="split">
+      <textarea id="editor" spellcheck="true" placeholder="Start writing… use [[ to link another note, #tags for topics."></textarea>
+      <div id="preview"><div class="inner"></div></div>
+    </div>
+    <div id="welcome" class="hidden">
+      <div style="font-size:40px">🧠</div>
+      <div>No note open.</div>
+      <div style="display:flex;gap:8px"><button class="primary" id="bWelcomeNew">New note</button><button id="bWelcomeDaily">Today's note</button></div>
+    </div>
+    <div id="graph" class="hidden"><canvas></canvas><div class="hint">Drag to pan · scroll to zoom · click a dot to open · Esc to close</div></div>
+  </main>
+
+  <aside id="right">
+    <div class="rp-section"><h4>Linked mentions <span id="blCount"></span></h4><div id="backlinks"></div></div>
+    <div class="rp-section"><h4>Outgoing links</h4><div id="outlinks"></div></div>
+    <div class="rp-section"><h4>Outline</h4><div id="outline"></div></div>
+  </aside>
+
+  <footer id="status"><span class="lock" id="privacyNote">🛡️ Offline · private</span><button class="ghost hidden" id="bInstall" style="font-size:12px;padding:1px 8px">📲 Install app</button><span id="syncState"></span><span id="words"></span><span id="saveState"></span></footer>
+</div>
+
+<div id="ac" class="hidden"></div>
+<div id="toast" style="opacity:0"></div>
+<input type="file" id="fileImport" class="hidden" multiple accept=".md,.markdown,.txt,.mvault,.json">
+
+<script>
+'use strict';
+/* =====================================================================
+   MindVault — a private, offline, Obsidian-style notes app in one file.
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const te=new TextEncoder(), td=new TextDecoder();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const ITER=310000;
+
+/* ---------------- tiny UI helpers ---------------- */
+let toastT;
+function toast(msg,ms=2200){const t=$('#toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,ms)}
+function setSave(s){$('#saveState').textContent=s}
+function lsGet(k,d){try{const v=localStorage.getItem('mv-'+k);return v===null?d:JSON.parse(v)}catch{return d}}
+function lsSet(k,v){try{localStorage.setItem('mv-'+k,JSON.stringify(v))}catch{}}
+function randId(){const a=crypto.getRandomValues(new Uint8Array(16));return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
+
+/* ---------------- IndexedDB ---------------- */
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise((res,rej)=>{const r=indexedDB.open('mindvault',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('notes'))d.createObjectStore('notes');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return dbp}
+async function idb(store,mode,fn){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(store,mode);let out;const r=fn(tx.objectStore(store));if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+const metaGet=k=>idb('meta','readonly',s=>s.get(k));
+const metaSet=(k,v)=>idb('meta','readwrite',s=>s.put(v,k));
+const metaDel=k=>idb('meta','readwrite',s=>s.delete(k));
+
+/* ---------------- crypto (AES-256-GCM, PBKDF2-SHA256) ---------------- */
+function b64e(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function b64d(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function deriveKey(pass,salt,iter){const base=await crypto.subtle.importKey('raw',te.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encJSON(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj)));return{iv:b64e(iv),ct:b64e(ct)}}
+async function decJSON(key,box){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(box.iv)},key,b64d(box.ct));return JSON.parse(td.decode(pt))}
+
+/* ---------------- storage backends ---------------- */
+class BrowserStore{
+  constructor(key){this.key=key;this.ids=new Map();this.kind='browser'}
+  get label(){return this.key?'🔐 Encrypted vault':'Browser vault (no password)'}
+  async makeRec(n){let id=this.ids.get(n.path);if(!id){id=randId();this.ids.set(n.path,id)}
+    const data={path:n.path,content:n.content,mtime:n.mtime};
+    return this.key?{id,box:await encJSON(this.key,data)}:{id,data}}
+  async list(){const recs=await idb('notes','readonly',s=>s.getAll())||[];const out=[];
+    for(const r of recs){const d=this.key?await decJSON(this.key,r.box):r.data;if(!d)continue;this.ids.set(d.path,r.id);out.push(d)}return out}
+  async write(n){const rec=await this.makeRec(n);await idb('notes','readwrite',s=>s.put(rec,rec.id))}
+  async remove(path){const id=this.ids.get(path);if(!id)return;this.ids.delete(path);await idb('notes','readwrite',s=>s.delete(id))}
+  async rename(oldp,newp,n){const id=this.ids.get(oldp);this.ids.delete(oldp);if(id)this.ids.set(newp,id);await this.write(n)}
+  async removeId(id){await idb('notes','readwrite',s=>s.delete(id))}
+}
+class FolderStore{
+  constructor(dir){this.dir=dir;this.kind='folder'}
+  get label(){return '📁 '+this.dir.name}
+  async list(){const out=[];const walk=async(d,pre)=>{for await(const [name,h] of d.entries()){if(name.startsWith('.'))continue;
+      if(h.kind==='directory')await walk(h,pre+name+'/');
+      else if(/\.md$/i.test(name)){const f=await h.getFile();out.push({path:pre+name,content:await f.text(),mtime:f.lastModified})}}};
+    await walk(this.dir,'');return out}
+  async parent(path,create){const parts=path.split('/');let d=this.dir;for(const p of parts.slice(0,-1))d=await d.getDirectoryHandle(p,{create});return[d,parts[parts.length-1]]}
+  async write(n){const[d,name]=await this.parent(n.path,true);const h=await d.getFileHandle(name,{create:true});const w=await h.createWritable();await w.write(n.content);await w.close()}
+  async remove(path){try{const[d,name]=await this.parent(path,false);await d.removeEntry(name)}catch(e){if(e.name!=='NotFoundError')throw e}}
+  async rename(oldp,newp,n){await this.write(n);await this.remove(oldp)}
+}
+
+/* ---------------- state ---------------- */
+const S={store:null,notes:new Map(),current:null,mode:lsGet('mode','split'),
+  byTitle:new Map(),byPath:new Map(),links:new Map(),back:new Map(),tags:new Map(),
+  collapsed:new Set(lsGet('collapsed',[])),encrypted:false};
+const editor=$('#editor'), previewInner=$('#preview .inner');
+
+const baseName=p=>p.split('/').pop().replace(/\.md$/i,'');
+const folderOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+const noExt=p=>p.replace(/\.md$/i,'');
+function cleanName(n){return String(n||'').replace(/[\\:*?"<>|\[\]#^]/g,'').split('/').map(s=>s.trim()).filter(s=>s&&s!=='.'&&s!=='..').join('/').replace(/\.md$/i,'')}
+function findPathCI(p){p=p.toLowerCase();for(const k of S.notes.keys())if(k.toLowerCase()===p)return k;return null}
+function resolveLink(target){const t=String(target).trim().toLowerCase().replace(/\.md$/,'');if(!t)return null;return S.byPath.get(t)||S.byTitle.get(t)||null}
+
+/* ---------------- index: links, backlinks, tags ---------------- */
+const WL=/\[\[([^\[\]\n]+?)\]\]/g;
+const TAGRE=/(^|[\s(,;])#([\p{L}_][\p{L}\p{N}_\-\/]*)/gu;
+const stripCode=t=>t.replace(/```[\s\S]*?```/g,'').replace(/`[^`\n]*`/g,'');
+function linkName(inner){return inner.split('|')[0].split('#')[0].trim()}
+function rebuildIndex(){
+  S.byTitle=new Map();S.byPath=new Map();
+  const paths=[...S.notes.keys()].sort((a,b)=>a.split('/').length-b.split('/').length||a.localeCompare(b));
+  for(const p of paths){S.byPath.set(noExt(p).toLowerCase(),p);const t=baseName(p).toLowerCase();if(!S.byTitle.has(t))S.byTitle.set(t,p)}
+  S.links=new Map();S.back=new Map();S.tags=new Map();
+  for(const [p,n] of S.notes){const txt=stripCode(n.content);const out=new Set();
+    for(const m of txt.matchAll(WL)){const nm=linkName(m[1]);if(!nm)continue;const r=resolveLink(nm);out.add(r||('?'+nm))}
+    S.links.set(p,out);
+    for(const o of out){if(!S.back.has(o))S.back.set(o,new Set());S.back.get(o).add(p)}
+    for(const m of txt.matchAll(TAGRE)){const tg=m[2].toLowerCase();if(!S.tags.has(tg))S.tags.set(tg,new Set());S.tags.get(tg).add(p)}}
+}
+
+/* ---------------- markdown renderer (no raw HTML allowed = safe) ---------------- */
+function slug(s){return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')}
+function splitOnce(s,ch){const i=s.indexOf(ch);return i<0?[s,'']:[s.slice(0,i),s.slice(i+1)]}
+function inline(src){
+  const hold=[];const put=h=>'\u0001'+(hold.push(h)-1)+'\u0002';
+  let s=src.replace(/`([^`\n]+)`/g,(m,c)=>put('<code>'+esc(c)+'</code>'));
+  s=s.replace(/!?\[\[([^\[\]\n]+?)\]\]/g,(m,inner)=>{const[tgt,alias]=splitOnce(inner,'|');const[name,head]=splitOnce(tgt,'#');
+    const r=resolveLink(name);const text=alias||(head?(name?name+' › ':'')+head:name);
+    return put(`<a href="#" class="wikilink${r||!name.trim()?'':' unresolved'}" data-target="${esc(name.trim())}" data-head="${esc(head.trim())}" title="${r?esc(noExt(r)):'Click to create this note'}">${esc(text.trim())}</a>`)});
+  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(m,alt,url)=>put(/^data:image\//i.test(url)?`<img alt="${esc(alt)}" src="${esc(url)}">`:`<span class="muted">[image blocked for privacy: ${esc(alt||'image')}]</span>`));
+  s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,txt,url)=>/^(https?:|mailto:)/i.test(url)?put(`<a class="ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(txt)} ↗</a>`):m);
+  s=s.replace(/(^|[\s(])(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g,(m,pre,url)=>pre+put(`<a class="ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`));
+  s=esc(s);
+  s=s.replace(/\*\*\*(?!\s)(.+?)\*\*\*/g,'<strong><em>$1</em></strong>')
+     .replace(/\*\*(?!\s)(.+?)\*\*/g,'<strong>$1</strong>')
+     .replace(/__(?!\s)(.+?)__/g,'<strong>$1</strong>')
+     .replace(/(^|[^*\w])\*(?![\s*])(.+?)\*(?!\*)/g,'$1<em>$2</em>')
+     .replace(/(^|[^\w])_(?![\s_])(.+?)_(?!\w)/g,'$1<em>$2</em>')
+     .replace(/~~(.+?)~~/g,'<del>$1</del>')
+     .replace(/==(.+?)==/g,'<mark>$1</mark>');
+  s=s.replace(TAGRE,(m,pre,tag)=>`${pre}<a href="#" class="tag" data-tag="${tag}">#${tag}</a>`);
+  return s.replace(/\u0001(\d+)\u0002/g,(m,i)=>hold[+i]);
+}
+const RE={fence:/^\s*(```|~~~)(.*)$/,head:/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/,hr:/^\s{0,3}([-*_])(\s*\1){2,}\s*$/,
+  quote:/^\s{0,3}>\s?(.*)$/,li:/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/,tsep:/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/};
+const isTable=(l,n)=>l.includes('|')&&n!==undefined&&n.includes('-')&&RE.tsep.test(n);
+const isBlockStart=(l,n)=>RE.fence.test(l)||RE.head.test(l)||RE.hr.test(l)||RE.quote.test(l)||RE.li.test(l)||isTable(l,n);
+function renderList(items){
+  let h='',i=0;
+  while(i<items.length){const ind=items[i].indent,ord=items[i].ordered;
+    h+=ord?`<ol${items[i].num!==1?` start="${items[i].num}"`:''}>`:'<ul>';
+    while(i<items.length&&items[i].indent===ind&&items[i].ordered===ord){
+      const it=items[i++];const kids=[];while(i<items.length&&items[i].indent>ind)kids.push(items[i++]);
+      let txt=it.text,cls='',cb='';const tm=txt.match(/^\[([ xX])\](?:\s+([\s\S]*))?$/);
+      if(tm){const done=tm[1]!==' ';cls=` class="task${done?' done':''}"`;cb=`<input type="checkbox" data-line="${it.line}"${done?' checked':''}> `;txt=tm[2]||''}
+      h+=`<li${cls}>${cb}<span class="t">${txt.split('\n').map(inline).join('<br>')}</span>${kids.length?renderList(kids):''}</li>`}
+    h+=ord?'</ol>':'</ul>'}
+  return h;
+}
+function renderBlocks(L,off){
+  let i=0,h='',m;
+  while(i<L.length){const l=L[i];
+    if(!l.trim()){i++;continue}
+    if((m=l.match(RE.fence))){const f=m[1],lang=m[2].trim(),buf=[];i++;while(i<L.length&&!L[i].trim().startsWith(f)){buf.push(L[i]);i++}i++;
+      h+=`<pre><code${lang?` class="lang-${esc(lang)}"`:''}>${esc(buf.join('\n'))}</code></pre>`;continue}
+    if((m=l.match(RE.head))){const lv=m[1].length;h+=`<h${lv} id="h-${slug(m[2])}">${inline(m[2])}</h${lv}>`;i++;continue}
+    if(RE.hr.test(l)){h+='<hr>';i++;continue}
+    if(RE.quote.test(l)){const st=i,buf=[];while(i<L.length&&RE.quote.test(L[i])){buf.push(L[i].match(RE.quote)[1]);i++}
+      const cm=buf[0].match(/^\[!([\w-]+)\][+-]?\s*(.*)$/);
+      if(cm){const type=cm[1].toLowerCase();const title=cm[2]||cm[1][0].toUpperCase()+cm[1].slice(1);
+        h+=`<div class="callout callout-${esc(type)}"><div class="callout-title">${inline(title)}</div><div class="callout-body">${renderBlocks(buf.slice(1),off+st+1)}</div></div>`}
+      else h+=`<blockquote>${renderBlocks(buf,off+st)}</blockquote>`;continue}
+    if(isTable(l,L[i+1])){const row=s=>s.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+      const hd=row(l),al=row(L[i+1]).map(c=>c.startsWith(':')&&c.endsWith(':')?'center':c.endsWith(':')?'right':c.startsWith(':')?'left':'');
+      const sty=k=>al[k]?` style="text-align:${al[k]}"`:'';i+=2;
+      let t='<table><thead><tr>'+hd.map((c,k)=>`<th${sty(k)}>${inline(c)}</th>`).join('')+'</tr></thead><tbody>';
+      while(i<L.length&&L[i].includes('|')&&L[i].trim()){const r=row(L[i]);t+='<tr>'+hd.map((_,k)=>`<td${sty(k)}>${inline(r[k]||'')}</td>`).join('')+'</tr>';i++}
+      h+=t+'</tbody></table>';continue}
+    if(RE.li.test(l)){const items=[];
+      while(i<L.length){const x=L[i].replace(/\t/g,'    ');const mm=x.match(RE.li);
+        if(mm){items.push({indent:mm[1].length,ordered:/\d/.test(mm[2]),num:parseInt(mm[2],10)||1,text:mm[3],line:off+i});i++;continue}
+        if(!x.trim()){const nx=L[i+1];if(nx!==undefined&&RE.li.test(nx.replace(/\t/g,'    '))){i++;continue}break}
+        if(/^\s{2,}\S/.test(x)&&items.length){items[items.length-1].text+='\n'+x.trim();i++;continue}
+        break}
+      h+=renderList(items);continue}
+    const buf=[];while(i<L.length&&L[i].trim()&&!(buf.length&&isBlockStart(L[i],L[i+1]))){buf.push(L[i]);i++}
+    h+='<p>'+buf.map(inline).join('<br>')+'</p>'}
+  return h;
+}
+function renderMD(text){
+  const lines=text.replace(/\r\n?/g,'\n').split('\n');let i=0,out='';
+  if(lines[0]==='---'){let j=1;while(j<lines.length&&lines[j]!=='---')j++;if(j<lines.length){out+='<pre class="frontmatter">'+esc(lines.slice(1,j).join('\n'))+'</pre>';i=j+1}}
+  return out+renderBlocks(lines.slice(i),i);
+}
+
+/* ---------------- saving ---------------- */
+let saveTimer=null;const pending=new Set();
+function markDirty(p){pending.add(p);setSave('Saving…');clearTimeout(saveTimer);saveTimer=setTimeout(flushSave,500)}
+async function flushSave(){clearTimeout(saveTimer);const ps=[...pending];pending.clear();
+  for(const p of ps){const n=S.notes.get(p);if(!n)continue;try{await S.store.write(n)}catch(e){console.error(e);pending.add(p);setSave('⚠️ Not saved');toast('Could not save: '+e.message,4000);return}}
+  if(!pending.size)setSave('Saved ✓');if(ps.length)scheduleSync()}
+window.addEventListener('beforeunload',e=>{if(pending.size){flushSave();e.preventDefault();e.returnValue=''}});
+
+/* ---------------- note operations ---------------- */
+function uniqueName(base,folder=''){const pre=folder?folder+'/':'';let n=base,k=1;while(findPathCI(pre+n+'.md'))n=base+' '+(k++);return pre+n}
+async function createNote(name,content='',open=true){
+  name=cleanName(name)||uniqueName('Untitled');const p=name+'.md';const ex=findPathCI(p);
+  if(ex){if(open)openNote(ex);return ex}
+  const n={path:p,content,mtime:Date.now()};S.notes.set(p,n);
+  try{await S.store.write(n);scheduleSync()}catch(e){toast('Could not create note: '+e.message,4000)}
+  rebuildIndex();renderTree();renderTags();if(open){openNote(p);if(!content){$('#title').focus();$('#title').select()}}return p}
+function openNote(p,head){
+  if(!S.notes.has(p))return;closeGraph();$('#app').classList.remove('show-left','show-right');
+  S.current=p;lsSet('last',p);const n=S.notes.get(p);
+  editor.value=n.content;editor.scrollTop=0;
+  $('#title').value=baseName(p);$('#crumb').textContent=folderOf(p)?folderOf(p)+' /':'';
+  $('#workspace').classList.remove('hidden');$('#welcome').classList.add('hidden');
+  renderPreview();renderTree();renderRight();updateWords();
+  if(head){const el=document.getElementById('h-'+slug(head));if(el)el.scrollIntoView()}
+  if(S.mode!=='read')editor.focus();
+}
+function showWelcome(){S.current=null;$('#workspace').classList.add('hidden');$('#welcome').classList.remove('hidden');$('#title').value='';$('#crumb').textContent='';renderRight();renderTree();updateWords()}
+async function renameCurrent(newName){
+  const oldp=S.current;if(!oldp)return;newName=cleanName(newName);
+  if(!newName){$('#title').value=baseName(oldp);return}
+  const newp=(newName.includes('/')?newName:(folderOf(oldp)?folderOf(oldp)+'/':'')+newName)+'.md';
+  if(newp===oldp)return;
+  const clash=findPathCI(newp);if(clash&&clash!==oldp){toast('A note with that name already exists');$('#title').value=baseName(oldp);return}
+  await flushSave();
+  if(S.current!==oldp||!S.notes.has(oldp))return;
+  const n=S.notes.get(oldp);const oldTitle=baseName(oldp),newTitle=baseName(newp);
+  S.notes.delete(oldp);n.path=newp;S.notes.set(newp,n);S.current=newp;lsSet('last',newp);
+  try{await S.store.rename(oldp,newp,n)}catch(e){toast('Rename failed: '+e.message,4000)}
+  // update [[links]] in other notes so nothing breaks
+  const re=new RegExp('\\[\\[\\s*(?:'+reEsc(oldTitle)+'|'+reEsc(noExt(oldp))+')\\s*(?=[\\]|#])','gi');let changed=0;
+  for(const [p,x] of S.notes){const c=x.content.replace(re,'[['+newTitle);
+    if(c!==x.content){x.content=c;x.mtime=Date.now();markDirty(p);changed++;if(p===S.current){const a=editor.selectionStart;editor.value=c;editor.selectionStart=editor.selectionEnd=a}}}
+  rebuildIndex();
+  if(S.current===newp){if(document.activeElement!==$('#title'))$('#title').value=baseName(newp);$('#crumb').textContent=folderOf(newp)?folderOf(newp)+' /':''}
+  renderTree();renderRight();renderPreview();renderTags();if(changed)toast(`Renamed · updated links in ${changed} note${changed>1?'s':''}`)
+}
+async function deleteCurrent(){
+  const p=S.current;if(!p)return;
+  if(!confirm(`Delete "${baseName(p)}"?\n\nThis cannot be undone.`))return;
+  pending.delete(p);
+  const sid=S.store.ids&&S.store.ids.get(p);if(sid&&Sync.cfg&&Sync.state[sid]){Sync.dels[sid]=Sync.state[sid].sha;delete Sync.state[sid];await saveSyncState()}
+  try{await S.store.remove(p);scheduleSync()}catch(e){toast('Delete failed: '+e.message,4000);return}
+  S.notes.delete(p);rebuildIndex();renderTags();
+  const next=[...S.notes.keys()].sort()[0];if(next)openNote(next);else showWelcome();toast('Note deleted')
+}
+function todayName(){const d=new Date();const z=x=>String(x).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`}
+async function openDaily(){const name='Daily/'+todayName();const ex=findPathCI(name+'.md');if(ex)return openNote(ex);
+  const d=new Date();await createNote(name,`# ${d.toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})}\n\n## Thoughts\n- \n\n## Ideas\n- \n\n## To do\n- [ ] \n`)}
+
+/* ---------------- rendering UI ---------------- */
+let prevT;
+function renderPreview(){if(!S.current){previewInner.innerHTML='';return}previewInner.innerHTML=renderMD(editor.value)}
+function schedulePreview(){clearTimeout(prevT);prevT=setTimeout(()=>{renderPreview();rebuildIndex();renderRight();renderTags()},180)}
+function renderTree(){
+  const root={dirs:new Map(),files:[]};
+  for(const p of [...S.notes.keys()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base',numeric:true}))){
+    const parts=p.split('/');let n=root;for(const d of parts.slice(0,-1)){if(!n.dirs.has(d))n.dirs.set(d,{dirs:new Map(),files:[]});n=n.dirs.get(d)}n.files.push(p)}
+  const build=(n,pre,depth)=>{let h='';
+    for(const [name,c] of [...n.dirs].sort((a,b)=>a[0].localeCompare(b[0]))){const key=pre+name;const open=!S.collapsed.has(key);
+      h+=`<div class="tree-folder" data-folder="${esc(key)}" style="padding-left:${10+depth*14}px">${open?'▾':'▸'} ${esc(name)}</div>`;if(open)h+=build(c,key+'/',depth+1)}
+    for(const f of n.files)h+=`<div class="tree-file${f===S.current?' active':''}" data-path="${esc(f)}" style="padding-left:${24+depth*14}px" title="${esc(noExt(f))}">${esc(baseName(f))}</div>`;
+    return h};
+  $('#tree').innerHTML=build(root,'',0)||'<div class="empty">No notes yet. Click 📝 to write your first one.</div>';
+  $('#noteCount').textContent=S.notes.size+' note'+(S.notes.size===1?'':'s');
+}
+function renderTags(){const arr=[...S.tags].sort((a,b)=>b[1].size-a[1].size||a[0].localeCompare(b[0]));
+  $('#tagList').innerHTML=arr.length?arr.map(([t,s])=>`<div class="tagrow" data-tag="${esc(t)}"><span>#${esc(t)}</span><span class="muted">${s.size}</span></div>`).join(''):'<div class="empty">No tags yet. Write #something in a note.</div>'}
+function lineWith(content,needle){const lines=content.split('\n');const l=lines.find(x=>x.toLowerCase().includes(needle.toLowerCase()));return l?l.trim().slice(0,120):''}
+function renderRight(){
+  const p=S.current;
+  if(!p){$('#backlinks').innerHTML=$('#outlinks').innerHTML=$('#outline').innerHTML='';$('#blCount').textContent='';return}
+  const bl=[...(S.back.get(p)||[])].filter(x=>x!==p);$('#blCount').textContent=bl.length?`(${bl.length})`:'';
+  $('#backlinks').innerHTML=bl.length?bl.map(x=>`<div class="rp-item" data-path="${esc(x)}">${esc(baseName(x))}<small>${esc(lineWith(S.notes.get(x).content,'[['+baseName(p))||lineWith(S.notes.get(x).content,'[['))}</small></div>`).join(''):'<div class="muted" style="font-size:13px">No other note links here yet.</div>';
+  const out=[...(S.links.get(p)||[])];
+  $('#outlinks').innerHTML=out.length?out.map(x=>x.startsWith('?')?`<div class="rp-item" data-create="${esc(x.slice(1))}" style="opacity:.6">${esc(x.slice(1))} <small>not created yet · click to create</small></div>`:`<div class="rp-item" data-path="${esc(x)}">${esc(baseName(x))}</div>`).join(''):'<div class="muted" style="font-size:13px">Type [[ in a note to link another.</div>';
+  const heads=[];let inCode=false;editor.value.split('\n').forEach((l,i)=>{if(/^\s*(```|~~~)/.test(l))inCode=!inCode;const m=!inCode&&l.match(RE.head);if(m)heads.push({lv:m[1].length,t:m[2],i})});
+  $('#outline').innerHTML=heads.length?heads.map(h=>`<div class="rp-item" data-line="${h.i}" data-head="${esc(h.t)}" style="padding-left:${(h.lv-1)*12+6}px">${esc(h.t)}</div>`).join(''):'<div class="muted" style="font-size:13px">Headings (# Title) appear here.</div>';
+}
+function updateWords(){const t=S.current?editor.value:'';const w=(t.match(/\S+/g)||[]).length;$('#words').textContent=S.current?`${w} words · ${t.length} chars`:''}
+function setMode(m){S.mode=m;lsSet('mode',m);$('#workspace').className=m+($('#workspace').classList.contains('hidden')?' hidden':'');$$('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));if(m!=='edit')renderPreview()}
+
+/* ---------------- search ---------------- */
+function doSearch(q){q=q.trim();const box=$('#results');if(!q){box.innerHTML='<div class="empty">Type to search all notes.</div>';return}
+  let hits=[];
+  if(q.startsWith('#')&&!q.includes(' ')){const t=q.slice(1).toLowerCase();for(const [tag,set] of S.tags)if(tag===t||tag.startsWith(t+'/'))for(const p of set)hits.push({p,snip:lineWith(S.notes.get(p).content,'#'+tag)});
+    const seen=new Set();hits=hits.filter(h=>!seen.has(h.p)&&seen.add(h.p))}
+  else{const ql=q.toLowerCase();for(const [p,n] of S.notes){const inTitle=baseName(p).toLowerCase().includes(ql);const idx=n.content.toLowerCase().indexOf(ql);
+      if(inTitle||idx>=0){let snip='';if(idx>=0){const a=Math.max(0,idx-40);snip=(a?'…':'')+n.content.slice(a,idx+q.length+60).replace(/\n/g,' ')}hits.push({p,snip,score:inTitle?0:1})}}
+    hits.sort((a,b)=>a.score-b.score||a.p.localeCompare(b.p))}
+  const hl=s=>{const e=esc(s);if(q.startsWith('#'))return e;return e.replace(new RegExp(reEsc(esc(q)),'gi'),x=>`<mark>${x}</mark>`)};
+  box.innerHTML=hits.length?`<div class="empty" style="padding:4px 12px">${hits.length} result${hits.length>1?'s':''}</div>`+hits.map(h=>`<div class="result" data-path="${esc(h.p)}"><b>${esc(baseName(h.p))}</b><small>${hl(h.snip)}</small></div>`).join(''):'<div class="empty">Nothing found.</div>'}
+function showTab(t){$$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#tabFiles').classList.toggle('hidden',t!=='files');$('#tabSearch').classList.toggle('hidden',t!=='search');$('#tabTags').classList.toggle('hidden',t!=='tags');
+  if($('#app').classList.contains('no-left'))$('#app').classList.remove('no-left');
+  if(t==='search'){$('#searchBox').focus();doSearch($('#searchBox').value)}}
+function searchTag(tag){showTab('search');$('#searchBox').value='#'+tag;doSearch('#'+tag)}
+
+/* ---------------- modals ---------------- */
+function modal(html,cls=''){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="modal ${cls}">${html}</div>`;document.body.appendChild(o);
+  const close=()=>{o.remove();document.removeEventListener('keydown',onk,true)};const onk=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  document.addEventListener('keydown',onk,true);o.addEventListener('mousedown',e=>{if(e.target===o)close()});return{el:o,close}}
+function promptPass(title,msg){return new Promise(res=>{const m=modal(`<div class="mbody"><h2>${esc(title)}</h2><div class="muted" style="margin-bottom:10px">${esc(msg)}</div><input type="password" style="width:100%" id="pp"><div class="row" style="justify-content:flex-end"><button id="ppc">Cancel</button><button class="primary" id="ppo">OK</button></div></div>`);
+  const i=$('#pp',m.el);i.focus();const done=v=>{m.close();res(v)};$('#ppo',m.el).onclick=()=>done(i.value);$('#ppc',m.el).onclick=()=>done(null);i.onkeydown=e=>{if(e.key==='Enter')done(i.value)}})}
+
+function quickSwitcher(){
+  const m=modal(`<input placeholder="Find or create a note…" id="qsi"><div class="list" id="qsl"></div>`,'qs');
+  const inp=$('#qsi',m.el),list=$('#qsl',m.el);let sel=0,opts=[];
+  const draw=()=>{const q=inp.value.trim().toLowerCase();
+    const all=[...S.notes.keys()].sort((a,b)=>(S.notes.get(b).mtime||0)-(S.notes.get(a).mtime||0));
+    opts=(q?all.filter(p=>noExt(p).toLowerCase().includes(q)).sort((a,b)=>baseName(b).toLowerCase().startsWith(q)-baseName(a).toLowerCase().startsWith(q)):all).slice(0,40).map(p=>({p}));
+    if(q&&!findPathCI(cleanName(inp.value)+'.md'))opts.push({create:cleanName(inp.value)});
+    sel=Math.min(sel,Math.max(0,opts.length-1));
+    list.innerHTML=opts.map((o,i)=>o.create?`<div class="opt${i===sel?' sel':''}" data-i="${i}">➕ Create “${esc(o.create)}”</div>`:`<div class="opt${i===sel?' sel':''}" data-i="${i}"><span>${esc(baseName(o.p))}</span><small>${esc(folderOf(o.p))}</small></div>`).join('')||'<div class="empty">No notes yet — type a name to create one.</div>'};
+  const pick=i=>{const o=opts[i];if(!o)return;m.close();o.create?createNote(o.create):openNote(o.p)};
+  inp.oninput=()=>{sel=0;draw()};
+  inp.onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,opts.length-1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);draw();e.preventDefault()}else if(e.key==='Enter'){pick(sel);e.preventDefault()}};
+  list.onclick=e=>{const d=e.target.closest('.opt');if(d)pick(+d.dataset.i)};
+  draw();inp.focus();
+}
+function helpModal(){const k=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  const m=modal(`<div class="mbody"><h2>Shortcuts</h2><table class="keys">${k('<kbd>Ctrl</kbd>+<kbd>O</kbd> / <kbd>Ctrl</kbd>+<kbd>P</kbd>','Quick switcher: find or create a note')+k('<kbd>Alt</kbd>+<kbd>N</kbd>','New note')+k('<kbd>Alt</kbd>+<kbd>D</kbd>',"Today's daily note")+k('<kbd>Ctrl</kbd>+<kbd>E</kbd>','Switch between editing and reading')+k('<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>','Search all notes')+k('<kbd>Ctrl</kbd>+<kbd>G</kbd>','Graph view')+k('<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd>','Bold / italic')+k('<kbd>Ctrl</kbd>+<kbd>S</kbd>','Save now (it also saves automatically)')+k('<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd>','Lock vault')+k('<kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>','Indent / outdent list items')}</table>
+  <section><b>Writing</b><div class="muted" style="font-size:14px;line-height:1.7">Type <code>[[</code> to link a note (it suggests names). Linking to a note that doesn't exist yet is fine: click the link to create it. <code>#tag</code> groups ideas. <code>- [ ] task</code> makes a checkbox. <code>&gt; [!tip]</code> makes a callout. To move a note into a folder, rename it to <code>Folder/Name</code>.</div></section>
+  <section><b>Privacy</b><div class="muted" style="font-size:14px;line-height:1.7">The app contains everything it needs and is locked by a Content-Security-Policy that blocks every network connection except GitHub's API, which is used only if you turn on sync. Notes are encrypted on your device <i>before</i> upload, so GitHub stores only unreadable data. Commit messages and file names don't reveal note titles.</div></section>
+  <div class="row" style="justify-content:flex-end"><button class="primary" id="hx">Close</button></div></div>`);$('#hx',m.el).onclick=m.close}
+
+/* ---------------- settings, backup, import ---------------- */
+function settingsModal(){
+  const isB=S.store.kind==='browser';
+  const m=modal(`<div class="mbody"><h2>Settings</h2>
+    <div class="row"><label>Theme</label><select id="stTheme"><option value="dark">Dark</option><option value="light">Light</option></select></div>
+    <div class="row"><label>Editor font size</label><select id="stFont">${[13,14,15,16,18].map(s=>`<option>${s}</option>`).join('')}</select></div>
+    ${S.encrypted?`<div class="row"><label>Auto-lock when idle</label><select id="stLock"><option value="0">Never</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>`:''}
+    ${isB?`<section><b>${S.encrypted?'Change password':'Add a password (encrypt everything)'}</b>
+      ${S.encrypted?'<div class="row"><input type="password" id="pwOld" placeholder="Current password" style="flex:1"></div>':''}
+      <div class="row"><input type="password" id="pw1" placeholder="New password" style="flex:1"><input type="password" id="pw2" placeholder="Repeat" style="flex:1"></div>
+      <div class="row"><button class="primary" id="pwSave">${S.encrypted?'Change password':'Encrypt vault'}</button>${S.encrypted?'<button class="danger" id="pwRemove">Remove encryption</button>':''}<span class="err" id="pwErr"></span></div></section>`
+    :`<section><b>Folder vault</b><div class="muted" style="font-size:14px">Notes are plain .md files in <b>${esc(S.store.dir.name)}</b>. For password protection use an encrypted browser vault instead (create one after "Switch vault").</div></section>`}
+    ${syncSection()}
+    <section><b>Backup &amp; export</b><div class="muted" style="font-size:13px;margin:4px 0">Browser storage can be wiped if you clear site data, so keep a backup somewhere safe.</div>
+      <div class="row"><button id="bkEnc">⬇️ Encrypted backup (.mvault)</button><button id="bkZip">⬇️ All notes as Markdown (.zip)</button></div>
+      <div class="row"><button id="bkImp">⬆️ Import .md files or a .mvault backup</button></div></section>
+    <section><b>Vault</b><div class="row"><span class="muted">${esc(S.store.label)}</span><button id="swVault">Switch vault…</button></div></section>
+    <div class="row" style="justify-content:flex-end"><button class="primary" id="stClose">Done</button></div></div>`);
+  const E=s=>$(s,m.el);
+  E('#stTheme').value=lsGet('theme','dark');E('#stTheme').onchange=e=>{lsSet('theme',e.target.value);applyPrefs()};
+  E('#stFont').value=String(lsGet('font',15));E('#stFont').onchange=e=>{lsSet('font',+e.target.value);applyPrefs()};
+  if(E('#stLock')){E('#stLock').value=String(lsGet('autolock',15));E('#stLock').onchange=e=>lsSet('autolock',+e.target.value)}
+  E('#stClose').onclick=m.close;wireSyncSection(m);
+  if(E('#pwSave'))E('#pwSave').onclick=async()=>{const err=E('#pwErr');err.textContent='';
+    if(S.encrypted&&!(await checkPass(E('#pwOld').value))){err.textContent='Current password is wrong';return}
+    const a=E('#pw1').value,b=E('#pw2').value;if(!a){err.textContent='Enter a new password';return}if(a!==b){err.textContent="Passwords don't match";return}
+    E('#pwSave').disabled=true;err.textContent='Encrypting…';await setPassword(a);m.close();toast(Sync.cfg?'🔐 Password changed. Your other devices will ask for the new one.':'🔐 Vault encrypted with your new password',4000);scheduleSync(500)};
+  if(E('#pwRemove'))E('#pwRemove').onclick=async()=>{const err=E('#pwErr');if(Sync.cfg){err.textContent='Turn off sync first (encryption is required for sync)';return}if(!(await checkPass(E('#pwOld').value))){err.textContent='Enter your current password first';return}
+    if(!confirm('Remove the password? Notes will be stored unencrypted in this browser.'))return;await setPassword(null);m.close();toast('Encryption removed')};
+  E('#bkEnc').onclick=exportEncrypted;E('#bkZip').onclick=exportZip;E('#bkImp').onclick=()=>$('#fileImport').click();
+  E('#swVault').onclick=async()=>{if(!confirm('Switch to a different vault? Your current notes stay where they are; you can come back later.'))return;await flushSave();await metaDel('mode');location.reload()};
+}
+async function checkPass(pass){const c=await metaGet('crypto');if(!c)return false;try{const k=await deriveKey(pass||'',b64d(c.salt),c.iter);await decJSON(k,c.check);return true}catch{return false}}
+async function setPassword(pass){
+  let key=null,meta=null;
+  if(pass){const salt=crypto.getRandomValues(new Uint8Array(16));key=await deriveKey(pass,salt,ITER);meta={salt:b64e(salt),iter:ITER,check:await encJSON(key,'mindvault-ok')}}
+  await rekey(key,meta)}
+async function rekey(key,meta){
+  await flushSave();const st=new BrowserStore(key);if(S.store&&S.store.ids)st.ids=new Map(S.store.ids);
+  const recs=[];for(const n of S.notes.values())recs.push(await st.makeRec(n));
+  const d=await db();await new Promise((res,rej)=>{const tx=d.transaction(['notes','meta'],'readwrite');const ns=tx.objectStore('notes');ns.clear();for(const r of recs)ns.put(r,r.id);
+    const ms=tx.objectStore('meta');meta?ms.put(meta,'crypto'):ms.delete('crypto');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)});
+  S.store=st;S.encrypted=!!key;if(Sync.cfg)await saveSyncCfg();updateChrome()}
+function download(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+async function exportEncrypted(){await flushSave();const pass=await promptPass('Backup password','Choose a password for this backup file (can be the same as your vault password). You need it to restore.');if(!pass)return;
+  const salt=crypto.getRandomValues(new Uint8Array(16));const key=await deriveKey(pass,salt,ITER);
+  const box=await encJSON(key,{notes:[...S.notes.values()].map(n=>({path:n.path,content:n.content,mtime:n.mtime}))});
+  download(new Blob([JSON.stringify({app:'mindvault',v:1,salt:b64e(salt),iter:ITER,box})],{type:'application/json'}),`mindvault-backup-${stamp()}.mvault`);toast('Encrypted backup downloaded')}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){const parts=[],cen=[];let off=0;
+  for(const f of files){const name=te.encode(f.name),data=f.data,crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(lh.buffer),name,data);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    cen.push(new Uint8Array(ch.buffer),name);off+=30+name.length+data.length}
+  const cs=cen.reduce((a,b)=>a+b.length,0);const end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(end.buffer)],{type:'application/zip'})}
+async function exportZip(){await flushSave();if(!confirm('This exports your notes as plain, unencrypted Markdown files. Anyone who gets this .zip can read them. Continue?'))return;
+  download(makeZip([...S.notes.values()].map(n=>({name:n.path,data:te.encode(n.content)}))),`mindvault-notes-${stamp()}.zip`);toast('Markdown .zip downloaded')}
+async function importNote(path,content){let p=cleanName(path)+'.md';if(p==='.md')return 0;if(findPathCI(p)){if(S.notes.get(findPathCI(p)).content===content)return 0;p=uniqueName(cleanName(path)+' (imported)')+'.md'}
+  const n={path:p,content,mtime:Date.now()};S.notes.set(p,n);await S.store.write(n);return 1}
+$('#fileImport').onchange=async e=>{let count=0;
+  try{for(const f of e.target.files){const text=await f.text();
+    if(/\.(mvault|json)$/i.test(f.name)){let j;try{j=JSON.parse(text)}catch{toast('Not a valid backup file');continue}
+      if(j.app!=='mindvault'){toast('Not a MindVault backup');continue}
+      const pass=await promptPass('Restore backup',`Password for ${f.name}`);if(pass===null)continue;
+      let data;try{data=await decJSON(await deriveKey(pass,b64d(j.salt),j.iter),j.box)}catch{toast('Wrong backup password',3000);continue}
+      for(const n of data.notes)count+=await importNote(noExt(n.path),n.content)}
+    else count+=await importNote(f.name.replace(/\.(md|markdown|txt)$/i,''),text)}}
+  catch(err){toast('Import failed: '+err.message,4000)}
+  e.target.value='';scheduleSync(1000);rebuildIndex();renderTree();renderTags();if(!S.current&&S.notes.size)openNote([...S.notes.keys()][0]);toast(`Imported ${count} note${count===1?'':'s'}`)};
+
+/* ---------------- editor behaviour ---------------- */
+function insertText(t){editor.focus();if(!document.execCommand('insertText',false,t)){const s=editor.selectionStart;editor.setRangeText(t,s,editor.selectionEnd,'end');editor.dispatchEvent(new Event('input'))}}
+function wrapSel(mark){const s=editor.selectionStart,e=editor.selectionEnd,sel=editor.value.slice(s,e);insertText(mark+sel+mark);if(!sel){editor.selectionStart=editor.selectionEnd=s+mark.length}}
+editor.addEventListener('input',()=>{const p=S.current;if(!p)return;const n=S.notes.get(p);n.content=editor.value;n.mtime=Date.now();markDirty(p);schedulePreview();updateWords();acCheck()});
+editor.addEventListener('keydown',e=>{
+  if(!$('#ac').classList.contains('hidden')&&acKey(e))return;
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod&&!e.shiftKey&&e.key.toLowerCase()==='b'){e.preventDefault();wrapSel('**');return}
+  if(mod&&!e.shiftKey&&e.key.toLowerCase()==='i'){e.preventDefault();wrapSel('*');return}
+  const v=editor.value,s=editor.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,le=v.indexOf('\n',s)<0?v.length:v.indexOf('\n',s);const line=v.slice(ls,le);
+  if(e.key==='Tab'){e.preventDefault();
+    if(RE.li.test(line)||editor.selectionStart!==editor.selectionEnd){const keep=s-ls;editor.selectionStart=ls;editor.selectionEnd=le;
+      if(e.shiftKey){const nl=line.replace(/^( {1,4}|\t)/,'');insertText(nl||line);if(!nl)return;const c=Math.max(ls,s-(line.length-nl.length));editor.selectionStart=editor.selectionEnd=c}
+      else{insertText('    '+line);editor.selectionStart=editor.selectionEnd=ls+keep+4}}
+    else if(!e.shiftKey)insertText('    ');return}
+  if(e.key==='Enter'&&!e.shiftKey&&!mod&&s===editor.selectionEnd){const m=line.match(/^(\s*)([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?(.*)$/);
+    if(m&&s===le){e.preventDefault();
+      if(!m[4].trim()){editor.selectionStart=ls;editor.selectionEnd=le;insertText('');return}
+      let bullet=m[2];if(/\d/.test(bullet))bullet=(parseInt(bullet,10)+1)+bullet.slice(-1);
+      insertText('\n'+m[1]+bullet+' '+(m[3]?'[ ] ':''));}}
+});
+editor.addEventListener('blur',()=>setTimeout(()=>acHide(),150));
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();flushSave()}});
+
+/* [[ autocomplete */
+let acState=null;
+function caretXY(pos){const cs=getComputedStyle(editor);const d=document.createElement('div');
+  for(const k of['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderLeftWidth','boxSizing','tabSize','width'])d.style[k]=cs[k];
+  Object.assign(d.style,{position:'absolute',visibility:'hidden',whiteSpace:'pre-wrap',wordWrap:'break-word',top:'0',left:'-9999px'});
+  d.textContent=editor.value.slice(0,pos);const sp=document.createElement('span');sp.textContent='​';d.appendChild(sp);document.body.appendChild(d);
+  const r={x:sp.offsetLeft,y:sp.offsetTop+sp.offsetHeight};d.remove();const er=editor.getBoundingClientRect();return{x:er.left+r.x-editor.scrollLeft,y:er.top+r.y-editor.scrollTop}}
+function acCheck(){const s=editor.selectionStart;const before=editor.value.slice(Math.max(0,s-120),s);const m=before.match(/\[\[([^\[\]\n|#]*)$/);
+  if(!m){acHide();return}const q=m[1].toLowerCase();
+  let opts=[...S.notes.keys()].filter(p=>p!==S.current&&noExt(p).toLowerCase().includes(q)).sort((a,b)=>baseName(b).toLowerCase().startsWith(q)-baseName(a).toLowerCase().startsWith(q)||baseName(a).localeCompare(baseName(b))).slice(0,8);
+  if(!opts.length&&!q){acHide();return}
+  acState={start:s-m[1].length,opts,sel:0,q:m[1]};acDraw();const xy=caretXY(s);const ac=$('#ac');ac.style.left=Math.min(xy.x,innerWidth-280)+'px';ac.style.top=Math.min(xy.y+4,innerHeight-260)+'px';ac.classList.remove('hidden')}
+function acDraw(){const a=acState;$('#ac').innerHTML=a.opts.map((p,i)=>`<div class="opt${i===a.sel?' sel':''}" data-i="${i}">${esc(baseName(p))}<small>${esc(folderOf(p))}</small></div>`).join('')+(a.q.trim()&&!resolveLink(a.q)?`<div class="opt${a.sel===a.opts.length?' sel':''}" data-i="${a.opts.length}">➕ Link to new note “${esc(a.q.trim())}”</div>`:'');if(!$('#ac').innerHTML)acHide()}
+function acHide(){acState=null;$('#ac').classList.add('hidden')}
+function acPick(i){const a=acState;if(!a)return;const name=i<a.opts.length?(S.byTitle.get(baseName(a.opts[i]).toLowerCase())===a.opts[i]?baseName(a.opts[i]):noExt(a.opts[i])):a.q.trim();
+  editor.selectionStart=a.start;const after=editor.value.slice(editor.selectionEnd,editor.selectionEnd+2);acHide();insertText(name+(after===']]'?'':']]'));if(after===']]')editor.selectionStart=editor.selectionEnd=editor.selectionEnd+2}
+function acKey(e){const a=acState;if(!a)return false;const n=a.opts.length+(a.q.trim()&&!resolveLink(a.q)?1:0);
+  if(e.key==='ArrowDown'){a.sel=(a.sel+1)%n;acDraw();e.preventDefault();return true}
+  if(e.key==='ArrowUp'){a.sel=(a.sel-1+n)%n;acDraw();e.preventDefault();return true}
+  if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();acPick(a.sel);return true}
+  if(e.key==='Escape'){acHide();e.preventDefault();return true}return false}
+$('#ac').addEventListener('mousedown',e=>{const d=e.target.closest('.opt');if(d){e.preventDefault();acPick(+d.dataset.i)}});
+
+/* ---------------- graph view ---------------- */
+let G=null;
+function openGraph(){
+  const wrap=$('#graph');wrap.classList.remove('hidden');const cv=$('canvas',wrap);const ctx=cv.getContext('2d');
+  const nodes=[...S.notes.keys()].map((p,i)=>{const a=i*2.399963;const r=12*Math.sqrt(i+1);return{id:p,x:Math.cos(a)*r,y:Math.sin(a)*r,vx:0,vy:0,deg:0}});
+  const idx=new Map(nodes.map((n,i)=>[n.id,i]));const edges=[];
+  for(const [p,set] of S.links)for(const q of set)if(idx.has(q)&&q!==p){edges.push([idx.get(p),idx.get(q)]);nodes[idx.get(p)].deg++;nodes[idx.get(q)].deg++}
+  G={nodes,edges,cv,ctx,scale:1,ox:0,oy:0,alpha:1,drag:null,hover:-1,raf:0};
+  const resize=()=>{const r=wrap.getBoundingClientRect();const dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;G.w=r.width;G.h=r.height;G.dpr=dpr;if(!G.ox){G.ox=r.width/2;G.oy=r.height/2}};
+  resize();G.resize=resize;window.addEventListener('resize',resize);
+  const css=getComputedStyle(document.body);G.col={fg:css.getPropertyValue('--fg'),mu:css.getPropertyValue('--muted'),ac:css.getPropertyValue('--accent'),bd:css.getPropertyValue('--border')};
+  const tick=()=>{const N=nodes.length;
+    if(G.alpha>0.01||G.drag){
+      for(let i=0;i<N;i++){const a=nodes[i];for(let j=i+1;j<N;j++){const b=nodes[j];let dx=a.x-b.x,dy=a.y-b.y;let d2=dx*dx+dy*dy||0.01;if(d2>250000)continue;const f=1800/d2*G.alpha;const d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}}
+      for(const [i,j] of edges){const a=nodes[i],b=nodes[j];const dx=b.x-a.x,dy=b.y-a.y;const d=Math.sqrt(dx*dx+dy*dy)||1;const f=(d-70)*0.03*G.alpha;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+      for(const n of nodes){n.vx-=n.x*0.006*G.alpha;n.vy-=n.y*0.006*G.alpha;if(G.drag&&G.drag.node===n)continue;n.vx*=0.82;n.vy*=0.82;n.x+=n.vx;n.y+=n.vy}
+      G.alpha*=0.992}
+    draw();G.raf=requestAnimationFrame(tick)};
+  const draw=()=>{const{ctx,dpr}=G;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,G.w,G.h);ctx.translate(G.ox,G.oy);ctx.scale(G.scale,G.scale);
+    const hv=G.hover>=0?nodes[G.hover]:null;const nb=new Set();if(hv)for(const[i,j]of edges){if(nodes[i]===hv)nb.add(j);if(nodes[j]===hv)nb.add(i)}
+    ctx.lineWidth=1/G.scale;for(const[i,j]of edges){const on=hv&&(nodes[i]===hv||nodes[j]===hv);ctx.strokeStyle=on?G.col.ac:G.col.bd;ctx.globalAlpha=hv&&!on?0.3:0.9;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke()}
+    ctx.globalAlpha=1;ctx.font=`${12/Math.max(G.scale,0.6)}px ${getComputedStyle(document.body).fontFamily}`;ctx.textAlign='center';
+    nodes.forEach((n,k)=>{const r=4+Math.sqrt(n.deg)*2.2;const cur=n.id===S.current;const dim=hv&&n!==hv&&!nb.has(k);
+      ctx.globalAlpha=dim?0.25:1;ctx.fillStyle=cur||n===hv?G.col.ac:G.col.mu;ctx.beginPath();ctx.arc(n.x,n.y,r,0,7);ctx.fill();
+      if(G.scale>0.55||n===hv||cur||nb.has(k)){ctx.fillStyle=G.col.fg;ctx.fillText(baseName(n.id),n.x,n.y+r+13/Math.max(G.scale,0.6))}});ctx.globalAlpha=1};
+  const toWorld=(cx,cy)=>{const r=cv.getBoundingClientRect();return{x:(cx-r.left-G.ox)/G.scale,y:(cy-r.top-G.oy)/G.scale}};
+  const hit=(cx,cy)=>{const w=toWorld(cx,cy);let best=-1,bd=1e9;nodes.forEach((n,i)=>{const r=4+Math.sqrt(n.deg)*2.2+4;const d=(n.x-w.x)**2+(n.y-w.y)**2;if(d<r*r&&d<bd){bd=d;best=i}});return best};
+  cv.onpointerdown=e=>{if(!G)return;const h=hit(e.clientX,e.clientY);G.drag={node:h>=0?nodes[h]:null,sx:e.clientX,sy:e.clientY,ox:G.ox,oy:G.oy,moved:false};if(h>=0)G.alpha=Math.max(G.alpha,0.3);cv.style.cursor='grabbing'};
+  cv.onpointermove=e=>{if(!G)return;if(G.drag){const d=G.drag;if(Math.abs(e.clientX-d.sx)+Math.abs(e.clientY-d.sy)>3)d.moved=true;
+      if(d.node){const w=toWorld(e.clientX,e.clientY);d.node.x=w.x;d.node.y=w.y;d.node.vx=d.node.vy=0}else{G.ox=d.ox+e.clientX-d.sx;G.oy=d.oy+e.clientY-d.sy}}
+    else{G.hover=hit(e.clientX,e.clientY);cv.style.cursor=G.hover>=0?'pointer':'grab'}};
+  cv.onpointerup=e=>{if(!G)return;const d=G.drag;G.drag=null;cv.style.cursor='grab';if(d&&!d.moved&&d.node)openNote(d.node.id)};
+  cv.onpointerleave=()=>{if(G){G.drag=null;G.hover=-1}};
+  cv.onwheel=e=>{e.preventDefault();if(!G)return;const r=cv.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;const f=Math.exp(-e.deltaY*0.0015);const ns=Math.min(4,Math.max(0.15,G.scale*f));
+    G.ox=mx-(mx-G.ox)*ns/G.scale;G.oy=my-(my-G.oy)*ns/G.scale;G.scale=ns};
+  tick();
+}
+function closeGraph(){if(!G)return;cancelAnimationFrame(G.raf);window.removeEventListener('resize',G.resize);G=null;$('#graph').classList.add('hidden')}
+function toggleGraph(){G?closeGraph():openGraph()}
+
+/* ---------------- wiring ---------------- */
+$('#tree').addEventListener('click',e=>{const f=e.target.closest('.tree-file');if(f){openNote(f.dataset.path);if(innerWidth<820)$('#app').classList.remove('show-left');return}
+  const d=e.target.closest('.tree-folder');if(d){const k=d.dataset.folder;S.collapsed.has(k)?S.collapsed.delete(k):S.collapsed.add(k);lsSet('collapsed',[...S.collapsed]);renderTree()}});
+$('#results').addEventListener('click',e=>{const r=e.target.closest('.result');if(r)openNote(r.dataset.path)});
+$('#tagList').addEventListener('click',e=>{const r=e.target.closest('.tagrow');if(r)searchTag(r.dataset.tag)});
+$('#searchBox').addEventListener('input',e=>doSearch(e.target.value));
+$$('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('#right').addEventListener('click',e=>{const it=e.target.closest('.rp-item');if(!it)return;
+  if(it.dataset.path)openNote(it.dataset.path);else if(it.dataset.create)createNote(it.dataset.create,'',true);
+  else if(it.dataset.line!==undefined){if(S.mode==='read'){const el=document.getElementById('h-'+slug(it.dataset.head));if(el)el.scrollIntoView({behavior:'smooth'})}
+    else{const L=editor.value.split('\n');let pos=0;for(let i=0;i<+it.dataset.line;i++)pos+=L[i].length+1;editor.focus();editor.selectionStart=editor.selectionEnd=pos;
+      const lh=parseFloat(getComputedStyle(editor).lineHeight)||24;editor.scrollTop=Math.max(0,(+it.dataset.line)*lh-60);const el=document.getElementById('h-'+slug(it.dataset.head));if(el)el.scrollIntoView({behavior:'smooth'})}}});
+$('#preview').addEventListener('click',async e=>{
+  const w=e.target.closest('a.wikilink');if(w){e.preventDefault();const t=w.dataset.target;const head=w.dataset.head;if(!t){const el=document.getElementById('h-'+slug(head));if(el)el.scrollIntoView({behavior:'smooth'});return}
+    const r=resolveLink(t);if(r)openNote(r,head);else await createNote(t,'',true);return}
+  const tg=e.target.closest('a.tag');if(tg){e.preventDefault();searchTag(tg.dataset.tag);return}
+  const cb=e.target.closest('input[type=checkbox][data-line]');if(cb){const L=editor.value.split('\n');const i=+cb.dataset.line;if(L[i]!==undefined){
+    L[i]=L[i].replace(/^(\s*(?:[-*+]|\d+[.)])\s+)\[([ xX])\]/,(m,pre,c)=>pre+(c===' '?'[x]':'[ ]'));
+    const pos=editor.scrollTop;editor.value=L.join('\n');editor.scrollTop=pos;editor.dispatchEvent(new Event('input'))}}});
+$('#title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();editor.focus()}if(e.key==='Escape'){$('#title').value=S.current?baseName(S.current):'';editor.focus()}});
+$('#title').addEventListener('blur',()=>{if(S.current&&$('#title').value!==baseName(S.current))renameCurrent($('#title').value)});
+$$('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+$('#bNew').onclick=$('#bWelcomeNew').onclick=()=>createNote('');
+$('#bDaily').onclick=$('#bWelcomeDaily').onclick=openDaily;
+$('#bSwitch').onclick=quickSwitcher;$('#bGraph').onclick=toggleGraph;$('#bSettings').onclick=settingsModal;$('#bHelp').onclick=helpModal;
+$('#bLock').onclick=lockVault;$('#bDelete').onclick=deleteCurrent;
+$('#workspace').addEventListener('pointerdown',()=>$('#app').classList.remove('show-left','show-right'));
+$('#bToggleLeft').onclick=()=>{if(innerWidth<820){$('#app').classList.remove('show-right');$('#app').classList.toggle('show-left')}else{$('#app').classList.toggle('no-left');lsSet('noLeft',$('#app').classList.contains('no-left'))}};
+$('#bToggleRight').onclick=()=>{if(innerWidth<820){$('#app').classList.toggle('show-right');$('#app').classList.remove('show-left');return}$('#app').classList.toggle('no-right');lsSet('noRight',$('#app').classList.contains('no-right'))};
+document.addEventListener('keydown',e=>{if($('#app').classList.contains('hidden'))return;const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(document.querySelector('.overlay'))return;
+  if(mod&&!e.shiftKey&&(k==='o'||k==='p')){e.preventDefault();quickSwitcher()}
+  else if(e.altKey&&!mod&&(k==='n'||e.code==='KeyN')){e.preventDefault();createNote('')}
+  else if(e.altKey&&!mod&&(k==='d'||e.code==='KeyD')){e.preventDefault();openDaily()}
+  else if(mod&&!e.shiftKey&&k==='e'){e.preventDefault();if(S.current)setMode(S.mode==='read'?'split':'read')}
+  else if(mod&&e.shiftKey&&k==='f'){e.preventDefault();showTab('search')}
+  else if(mod&&!e.shiftKey&&k==='g'){e.preventDefault();toggleGraph()}
+  else if(mod&&e.shiftKey&&k==='l'){e.preventDefault();lockVault()}
+  else if(e.key==='Escape'&&G)closeGraph()});
+
+/* =====================================================================
+   SYNC: end-to-end encrypted, through YOUR private GitHub repository.
+   - Each note is one file notes/<random-id>.json holding AES-GCM ciphertext.
+   - vault.json holds only the password salt + a check value (no notes).
+   - All changes of one sync go in ONE commit (Git Data API), titled "MindVault sync".
+   - Conflicts never lose text: the other version is kept as a "(conflict …)" note.
+   ===================================================================== */
+const Sync={cfg:null,state:{},dels:{},vaultSha:null,vaultSalt:null,busy:false,again:false,timer:null,needPass:null,last:0,connecting:false};
+function syncOn(){return !!(Sync.cfg&&!Sync.connecting&&S.store&&S.store.kind==='browser'&&S.store.key)}
+function setSync(kind,msg){const el=$('#syncState');if(!el)return;if(!kind||!Sync.cfg||!S.store){el.textContent='';el.dataset.kind='';return}
+  const hm=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  el.textContent={ok:'☁️ Synced'+(Sync.last?' '+hm(Sync.last):''),busy:'🔄 Syncing…',offline:'📴 Offline · will sync later',err:'⚠️ Sync problem (click)',pass:'🔑 Sync needs password'}[kind];
+  el.title=msg||'Click to sync now';el.dataset.kind=kind;el.dataset.msg=msg||''}
+const ghBase=()=>`https://api.github.com/repos/${encodeURIComponent(Sync.cfg.owner)}/${encodeURIComponent(Sync.cfg.repo)}`;
+async function gh(path,opt={}){let r;
+  try{r=await fetch(ghBase()+path,{method:opt.method||'GET',cache:'no-store',
+    headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+Sync.cfg.token,...(opt.body?{'Content-Type':'application/json'}:{})},
+    body:opt.body?JSON.stringify(opt.body):undefined})}
+  catch(e){const er=new Error('Cannot reach GitHub (offline?)');er.offline=true;throw er}
+  if(opt.ok&&opt.ok.includes(r.status))return r;
+  if(!r.ok){let m='';try{m=(await r.json()).message||''}catch{}
+    const er=new Error(r.status===401?'GitHub token is invalid or expired. Paste a new one in ⚙️ Settings → Sync.':
+      r.status===404?'Repository not found, or the token has no access to it.':
+      r.status===403?'GitHub refused ('+m+'). Check the token has "Contents: Read and write" for this repository.':`GitHub error ${r.status}: ${m}`);
+    er.status=r.status;throw er}
+  return r}
+async function gitSha(str){const b=te.encode(str),h=te.encode('blob '+b.length+'\u0000');const all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1',all))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function hashNote(n){let h=0x811c9dc5;const s=n.path+'\u0000'+n.content;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(16)+':'+s.length}
+async function getHead(){const r=await gh(`/git/ref/heads/${encodeURIComponent(Sync.cfg.branch)}`,{ok:[404,409]});if(!r.ok)return null;
+  const commit=(await r.json()).object.sha;const c=await (await gh(`/git/commits/${commit}`)).json();
+  const t=await (await gh(`/git/trees/${c.tree.sha}?recursive=1`)).json();const files=new Map();
+  for(const e of t.tree||[])if(e.type==='blob')files.set(e.path,e.sha);return{commit,tree:c.tree.sha,files}}
+async function fetchBlob(sha){const j=await (await gh(`/git/blobs/${sha}`)).json();return JSON.parse(td.decode(b64d(j.content.replace(/\s/g,''))))}
+const vaultFile=m=>JSON.stringify({app:'mindvault',v:1,salt:m.salt,iter:m.iter,check:m.check});
+async function saveSyncState(){await metaSet('syncState',{state:Sync.state,dels:Sync.dels,vaultSha:Sync.vaultSha,vaultSalt:Sync.vaultSalt,last:Sync.last})}
+async function saveSyncCfg(){if(Sync.cfg&&S.store&&S.store.key)await metaSet('syncCfg',await encJSON(S.store.key,Sync.cfg))}
+async function loadSync(){Object.assign(Sync,{cfg:null,state:{},dels:{},vaultSha:null,vaultSalt:null,needPass:null,last:0});
+  if(!S.store||S.store.kind!=='browser'||!S.store.key){setSync('');return}
+  const box=await metaGet('syncCfg');if(!box){setSync('');return}
+  try{Sync.cfg=await decJSON(S.store.key,box)}catch{setSync('');return}
+  const st=await metaGet('syncState')||{};Object.assign(Sync,{state:st.state||{},dels:st.dels||{},vaultSha:st.vaultSha||null,vaultSalt:st.vaultSalt||null,last:st.last||0});
+  setSync(navigator.onLine?'ok':'offline');syncNow()}
+function scheduleSync(ms=4000){if(!syncOn())return;clearTimeout(Sync.timer);Sync.timer=setTimeout(syncNow,ms)}
+const conflictName=p=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return uniqueName(noExt(p)+` (conflict ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())})`)+'.md'};
+async function addLocalNote(path,content,mtime,id){const n={path,content,mtime:mtime||Date.now()};if(id)S.store.ids.set(path,id);S.notes.set(path,n);await S.store.write(n);return path}
+async function applyRemote(id,lp,data){const n=S.notes.get(lp);let np=data.path;
+  if(np!==lp){const c=findPathCI(np);if(c&&c!==lp)np=conflictName(np);
+    S.notes.delete(lp);S.store.ids.delete(lp);pending.delete(lp);n.path=np;S.notes.set(np,n);S.store.ids.set(np,id);if(S.current===lp){S.current=np;lsSet('last',np)}}
+  n.content=data.content;n.mtime=data.mtime||Date.now();
+  if(S.current===np){const a=editor.selectionStart,b=editor.selectionEnd,top=editor.scrollTop;editor.value=n.content;
+    editor.selectionStart=Math.min(a,n.content.length);editor.selectionEnd=Math.min(b,n.content.length);editor.scrollTop=top;
+    if(document.activeElement!==$('#title'))$('#title').value=baseName(np);$('#crumb').textContent=folderOf(np)?folderOf(np)+' /':''}
+  await S.store.write(n);return np}
+
+async function syncNow(){
+  if(!syncOn())return;
+  if(Sync.needPass){setSync('pass','Your password was changed on another device. Click to enter it.');return}
+  if(Sync.busy){Sync.again=true;return}
+  if(!navigator.onLine){setSync('offline');return}
+  Sync.busy=true;clearTimeout(Sync.timer);setSync('busy');
+  const store=S.store,key=store.key;let changedLocal=false,conflicts=0,bad=0;
+  try{
+    await flushSave();
+    const local=await metaGet('crypto');
+    let head=await getHead();
+    if(!head){ // brand-new empty repository: create the first file the simple way
+      await gh('/contents/vault.json',{method:'PUT',body:{message:'MindVault sync',content:btoa(vaultFile(local)),branch:Sync.cfg.branch}});
+      head=await getHead();if(!head)throw new Error('Could not initialise the repository')}
+    if(S.store!==store)return;
+    const entries=[];let pushVault=false;
+    // 1) password / vault check
+    const vsha=head.files.get('vault.json');
+    if(!vsha)pushVault=true;
+    else if(vsha!==Sync.vaultSha){const rv=await fetchBlob(vsha);
+      if(rv.salt!==local.salt){Sync.needPass={sha:vsha,salt:rv.salt,iter:rv.iter,check:rv.check};setSync('pass','Your password was changed on another device. Click to enter it.');return}
+      Sync.vaultSha=vsha;Sync.vaultSalt=rv.salt}
+    else if(Sync.vaultSalt!==local.salt)pushVault=true; // password was changed on THIS device
+    if(pushVault){entries.push({path:'vault.json',content:vaultFile(local)});for(const k in Sync.state)Sync.state[k].hash='rekey'}
+    // 2) what's on GitHub
+    const remote=new Map();for(const [p,sha] of head.files){const m=p.match(/^notes\/([\w-]+)\.json$/);if(m)remote.set(m[1],sha)}
+    const doneDels=[];
+    for(const [id,sha] of Object.entries(Sync.dels)){
+      if(remote.get(id)===sha){entries.push({path:`notes/${id}.json`,del:true});remote.delete(id);doneDels.push(id)}
+      else delete Sync.dels[id]} // changed elsewhere after we deleted it -> the edit wins, it comes back
+    // 3) GitHub -> this device
+    const idToPath=new Map();for(const [p,id] of store.ids)if(S.notes.has(p))idToPath.set(id,p);
+    for(const [id,rsha] of remote){const st=Sync.state[id];if(st&&st.sha===rsha)continue;
+      let data;try{data=await decJSON(key,await fetchBlob(rsha))}catch(e){if(e.offline||e.status)throw e;bad++;continue}
+      if(S.store!==store)return;
+      const lp=idToPath.get(id);
+      if(lp&&S.notes.has(lp)){const ln=S.notes.get(lp);
+        if(ln.content===data.content&&ln.path===data.path){Sync.state[id]={sha:rsha,hash:hashNote(ln)};continue}
+        const dirty=!st||st.hash!==hashNote(ln);
+        if(!dirty){const np=await applyRemote(id,lp,data);Sync.state[id]={sha:rsha,hash:hashNote(S.notes.get(np))}}
+        else{await addLocalNote(conflictName(data.path),data.content,data.mtime,null);Sync.state[id]={sha:rsha,hash:'conflict'};conflicts++}
+        changedLocal=true;continue}
+      const clash=findPathCI(data.path);
+      if(clash){const cn=S.notes.get(clash),cid=store.ids.get(clash);
+        if(cn.content===data.content&&!(cid&&remote.has(cid))){ // same note made on both devices -> keep one
+          if(cid&&cid!==id){await store.removeId(cid);delete Sync.state[cid]}store.ids.set(clash,id);await store.write(cn);
+          Sync.state[id]={sha:rsha,hash:hashNote(cn)};continue}
+        data.path=conflictName(data.path)}
+      await addLocalNote(data.path,data.content,data.mtime,id);Sync.state[id]={sha:rsha,hash:hashNote(S.notes.get(data.path))};changedLocal=true}
+    // 4) this device -> GitHub
+    const newState={};
+    for(const [p,n] of [...S.notes]){const id=store.ids.get(p);if(!id)continue;const st=Sync.state[id],rsha=remote.get(id);
+      const snap={path:n.path,content:n.content,mtime:n.mtime},h=hashNote(snap);
+      if(st&&!rsha&&st.hash===h){ // deleted on another device and untouched here -> delete here too
+        S.notes.delete(p);pending.delete(p);await store.remove(p);delete Sync.state[id];if(S.current===p)S.current=null;changedLocal=true;continue}
+      if(st&&rsha&&st.hash===h)continue;
+      const content=JSON.stringify(await encJSON(key,snap));entries.push({path:`notes/${id}.json`,content});newState[id]={sha:await gitSha(content),hash:h}}
+    // 5) one commit for everything
+    if(entries.length){
+      const tree=await (await gh('/git/trees',{method:'POST',body:{base_tree:head.tree,tree:entries.map(e=>e.del?{path:e.path,mode:'100644',type:'blob',sha:null}:{path:e.path,mode:'100644',type:'blob',content:e.content})}})).json();
+      const commit=await (await gh('/git/commits',{method:'POST',body:{message:'MindVault sync',tree:tree.sha,parents:[head.commit]}})).json();
+      const r=await gh(`/git/refs/heads/${encodeURIComponent(Sync.cfg.branch)}`,{method:'PATCH',body:{sha:commit.sha,force:false},ok:[409,422]});
+      if(!r.ok)Sync.again=true; // the other device pushed at the same moment -> merge again shortly
+      else{Object.assign(Sync.state,newState);for(const id of doneDels)delete Sync.dels[id];
+        const v=entries.find(e=>e.path==='vault.json');if(v){Sync.vaultSha=await gitSha(v.content);Sync.vaultSalt=local.salt}}}
+    Sync.last=Date.now();await saveSyncState();
+    setSync(bad?'err':'ok',bad?`${bad} note(s) on GitHub could not be decrypted. They may come from a different password.`:'');
+    if(conflicts)toast(`⚠️ ${conflicts} note${conflicts>1?'s were':' was'} edited on two devices. Both versions are kept (look for “conflict”).`,6000);
+  }catch(e){if(e.offline)setSync('offline');else{console.error(e);setSync('err',e.message)}}
+  finally{
+    if(changedLocal&&S.store===store){rebuildIndex();renderTree();renderTags();
+      if(S.current&&S.notes.has(S.current)){renderPreview();renderRight();updateWords()}
+      else if(S.notes.size)openNote([...S.notes.keys()].sort()[0]);else showWelcome()}
+    Sync.busy=false;if(Sync.again){Sync.again=false;scheduleSync(1500)}}
+}
+async function resolveNeedPass(){const rv=Sync.needPass;if(!rv)return;
+  const pass=await promptPass('New password from your other device','Your vault password was changed on another device. Enter the new password to keep syncing; this device will use it from now on.');if(pass===null)return;
+  const key=await deriveKey(pass,b64d(rv.salt),rv.iter);try{await decJSON(key,rv.check)}catch{toast('Wrong password');return}
+  await rekey(key,{salt:rv.salt,iter:rv.iter,check:rv.check});
+  Object.assign(Sync,{vaultSha:rv.sha,vaultSalt:rv.salt,needPass:null});await saveSyncState();toast('🔐 Password updated');syncNow()}
+async function connectSync(repoStr,token){
+  const m=repoStr.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').match(/^([\w.-]+)\/([\w.-]+)\/?$/);
+  if(!m)throw new Error('Enter the repository as  username/repo-name');if(!token.trim())throw new Error('Paste your GitHub token');
+  await flushSave();Sync.cfg={owner:m[1],repo:m[2],token:token.trim(),branch:'main'};Sync.connecting=true;
+  try{
+    const info=await (await gh('')).json();
+    if(!info.private&&!confirm('⚠️ This repository is PUBLIC. Your notes would still be encrypted, but anyone could download the encrypted files.\n\nPlease make it private. Use it anyway?'))throw new Error('Make the repository private first.');
+    Sync.cfg.branch=info.default_branch||'main';
+    Object.assign(Sync,{state:{},dels:{},vaultSha:null,vaultSalt:null,needPass:null});
+    const head=await getHead();const vsha=head&&head.files.get('vault.json');
+    if(vsha){const rv=await fetchBlob(vsha);if(rv.app!=='mindvault')throw new Error('vault.json in this repo is not from MindVault');
+      const local=await metaGet('crypto');
+      if(rv.salt!==local.salt){
+        const pass=await promptPass('Password of your synced vault','This repository already holds notes from another device. Enter the vault password you use THERE. This device will switch to the same password, and its notes will be merged in.');
+        if(pass===null)throw new Error('Cancelled');
+        const key=await deriveKey(pass,b64d(rv.salt),rv.iter);try{await decJSON(key,rv.check)}catch{throw new Error('Wrong password for the synced vault')}
+        await rekey(key,{salt:rv.salt,iter:rv.iter,check:rv.check})}
+      Sync.vaultSha=vsha;Sync.vaultSalt=rv.salt}
+    await saveSyncCfg();await saveSyncState();
+  }catch(e){Sync.cfg=null;setSync('');throw e}finally{Sync.connecting=false}
+  await syncNow()}
+async function disconnectSync(){clearTimeout(Sync.timer);Sync.cfg=null;Sync.needPass=null;await metaDel('syncCfg');await metaDel('syncState');setSync('')}
+function syncSection(){
+  if(!S.store||S.store.kind!=='browser')return `<section><b>☁️ Sync between devices</b><div class="muted" style="font-size:13px">Sync works with the encrypted vault (not folder vaults).</div></section>`;
+  if(!S.encrypted)return `<section><b>☁️ Sync between devices</b><div class="muted" style="font-size:13px">Add a password above first. Sync needs an encrypted vault.</div></section>`;
+  if(Sync.cfg)return `<section><b>☁️ Sync between devices</b>
+    <div class="row"><span>Connected to <b>${esc(Sync.cfg.owner+'/'+Sync.cfg.repo)}</b></span></div>
+    <div class="row"><span class="muted" id="sySt">${esc($('#syncState').textContent)}${$('#syncState').dataset.msg?' · '+esc($('#syncState').dataset.msg):''}</span></div>
+    <div class="row"><button id="syNow">🔄 Sync now</button><button class="danger" id="syOff">Disconnect this device</button></div>
+    <div class="row"><input type="password" id="syTok2" placeholder="New token (only if the old one expired)" style="flex:1" autocomplete="off"><button id="syTokSave">Update token</button></div></section>`;
+  return `<section><b>☁️ Sync between devices (your private GitHub repo)</b>
+    <div class="muted" style="font-size:13px;margin:4px 0">Notes are encrypted here before upload, so GitHub stores only unreadable data. <a href="#" id="syHelp" style="color:var(--accent2)">How to set this up</a></div>
+    <div class="row"><input id="syRepo" placeholder="your-username/mindvault-data" style="flex:1" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <div class="row"><input type="password" id="syTok" placeholder="GitHub token (github_pat_…)" style="flex:1" autocomplete="off"></div>
+    <div class="row"><button class="primary" id="syConnect">Connect &amp; sync</button><span class="err" id="syErr"></span></div></section>`}
+function wireSyncSection(m){const E=s=>$(s,m.el);
+  if(E('#syHelp'))E('#syHelp').onclick=e=>{e.preventDefault();syncHelpModal()};
+  if(E('#syConnect'))E('#syConnect').onclick=async()=>{const err=E('#syErr');err.textContent='Connecting…';E('#syConnect').disabled=true;
+    try{await connectSync(E('#syRepo').value,E('#syTok').value);m.close();toast('☁️ Sync is on. This device will stay in sync automatically.',4000)}
+    catch(e){err.textContent=e.message}finally{E('#syConnect').disabled=false}};
+  if(E('#syNow'))E('#syNow').onclick=async()=>{E('#sySt').textContent='Syncing…';Sync.needPass?await resolveNeedPass():await syncNow();E('#sySt').textContent=$('#syncState').textContent+($('#syncState').dataset.msg?' · '+$('#syncState').dataset.msg:'')};
+  if(E('#syOff'))E('#syOff').onclick=async()=>{if(!confirm('Stop syncing on this device? Notes stay here and on GitHub.'))return;await disconnectSync();m.close();toast('Sync turned off on this device')};
+  if(E('#syTokSave'))E('#syTokSave').onclick=async()=>{const t=E('#syTok2').value.trim();if(!t)return;Sync.cfg.token=t;await saveSyncCfg();E('#syTok2').value='';toast('Token updated');syncNow()}}
+function syncHelpModal(){const m=modal(`<div class="mbody"><h2>Set up sync (one time, ~10 min)</h2><ol style="line-height:1.75;padding-left:20px;margin:0">
+  <li>On <b>github.com</b> click <b>+ → New repository</b>. Name it <code>mindvault-data</code>, choose <b>Private</b>, tick <b>Add a README</b>, then create it.</li>
+  <li>Go to <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+  <li>Name it “MindVault”. Under <b>Repository access</b> choose <b>Only select repositories → mindvault-data</b>.</li>
+  <li>Under <b>Permissions → Repository permissions</b> set <b>Contents → Read and write</b>. Generate it and copy the token.</li>
+  <li>Here in ⚙️ Settings → Sync, enter <code>your-username/mindvault-data</code> and paste the token, then press <b>Connect</b>.</li>
+  <li>On your phone, open the app, create a vault with any password, then connect with the same repo and token. When asked, enter your <b>laptop's</b> vault password, and the phone switches to it.</li></ol>
+  <div class="muted" style="font-size:13px;margin-top:10px">The token only has access to that one repository. It's stored encrypted inside your vault. If it expires, paste a new one under Settings → Sync.</div>
+  <div class="row" style="justify-content:flex-end"><button class="primary" id="shx">Got it</button></div></div>`);$('#shx',m.el).onclick=m.close}
+setInterval(()=>{if(syncOn()&&document.visibilityState==='visible')syncNow()},60000);
+window.addEventListener('online',()=>syncNow());
+window.addEventListener('offline',()=>{if(Sync.cfg)setSync('offline')});
+document.addEventListener('visibilitychange',()=>{if(!syncOn())return;if(document.visibilityState==='visible')syncNow();else flushSave().then(()=>syncNow())});
+$('#syncState').addEventListener('click',()=>{if(Sync.needPass)resolveNeedPass();else if($('#syncState').dataset.kind==='err'){toast($('#syncState').dataset.msg||'Sync problem',6000);syncNow()}else syncNow()});
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('#bInstall').classList.remove('hidden')});
+$('#bInstall').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch{}deferredInstall=null;$('#bInstall').classList.add('hidden')};
+
+/* ---------------- theme & prefs ---------------- */
+function applyPrefs(){document.body.classList.toggle('light',lsGet('theme','dark')==='light');editor.style.fontSize=lsGet('font',15)+'px'}
+function updateChrome(){$('#vaultLabel').textContent=S.store.label;$('#bLock').classList.toggle('hidden',!S.encrypted);
+  $('#privacyNote').textContent=S.encrypted?'🛡️ Encrypted':S.store.kind==='folder'?'🛡️ Local folder':'🛡️ Not encrypted'}
+
+/* ---------------- auto-lock ---------------- */
+let lastAct=Date.now();['keydown','mousedown','mousemove','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>lastAct=Date.now(),{passive:true}));
+setInterval(()=>{const m=lsGet('autolock',15);if(S.encrypted&&m>0&&!$('#app').classList.contains('hidden')&&Date.now()-lastAct>m*60000)lockVault()},20000);
+async function lockVault(){if(!S.encrypted)return;await flushSave();clearTimeout(Sync.timer);Sync.cfg=null;setSync('');closeGraph();$$('.overlay').forEach(o=>o.remove());
+  S.notes.clear();S.store=null;S.current=null;editor.value='';previewInner.innerHTML='';$('#tree').innerHTML='';$('#results').innerHTML='';$('#searchBox').value='';rebuildIndex();
+  $('#app').classList.add('hidden');showGate('unlock')}
+
+/* ---------------- gate / startup ---------------- */
+function showGate(which){$('#gate').classList.remove('hidden');for(const id of['gateWelcome','gateUnlock','gateFolder'])$('#'+id).style.display='none';
+  const el=$('#gate'+which[0].toUpperCase()+which.slice(1));el.style.display='';if(which==='unlock'){$('#unlockPass').value='';$('#unlockErr').textContent='';setTimeout(()=>$('#unlockPass').focus(),50)}}
+const WELCOME=`# Welcome to MindVault 👋
+
+This is your private space for thoughts and ideas. **Everything stays on this computer**; the app cannot connect to the internet at all.
+
+## How it works
+- Write in **Markdown**: \`**bold**\`, \`*italic*\`, \`==highlight==\`, \`# headings\`
+- Link ideas with double brackets, like [[My first idea]]. Click a link to open it, or to create the note if it doesn't exist yet.
+- Every note shows its **linked mentions** (backlinks) on the right.
+- Group thoughts with tags like #idea or #project/thesis
+- Open the 🕸️ **graph** (Ctrl+G) to see how your ideas connect.
+- Press **Ctrl+O** to jump to any note, or **Alt+D** for today's daily note.
+
+## Tasks
+- [x] Open MindVault
+- [ ] Write my first thought
+- [ ] Make a backup (⚙️ → Backup)
+
+> [!tip] Tip
+> Rename a note to \`Projects/Name\` to move it into a folder.
+`;
+async function startVault(store,encrypted){
+  S.store=store;S.encrypted=encrypted;
+  let list;try{list=await store.list()}catch(e){toast('Could not read vault: '+e.message,5000);throw e}
+  S.notes=new Map(list.map(n=>[n.path,n]));rebuildIndex();
+  $('#gate').classList.add('hidden');$('#app').classList.remove('hidden');
+  if(lsGet('noLeft',false))$('#app').classList.add('no-left');if(lsGet('noRight',false))$('#app').classList.add('no-right');
+  updateChrome();setMode(S.mode);renderTree();renderTags();setSave('Saved ✓');lastAct=Date.now();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch{}
+  await loadSync();
+  if(!S.notes.size&&!(await metaGet('welcomed'))){await metaSet('welcomed',true);await createNote('Welcome',WELCOME,false)}
+  const last=lsGet('last',null);if(last&&S.notes.has(last))openNote(last);else if(S.notes.size)openNote(S.notes.has('Welcome.md')?'Welcome.md':[...S.notes.keys()][0]);else showWelcome();
+}
+$('#btnCreateBrowser').onclick=async()=>{const a=$('#newPass1').value,b=$('#newPass2').value,err=$('#newErr');err.textContent='';
+  if(a!==b){err.textContent="Passwords don't match";return}
+  if(!a&&!confirm('Create a vault WITHOUT a password? Anyone using this browser could read your notes. (You can add a password later in Settings.)'))return;
+  $('#btnCreateBrowser').disabled=true;
+  try{let key=null;if(a){const salt=crypto.getRandomValues(new Uint8Array(16));key=await deriveKey(a,salt,ITER);await metaSet('crypto',{salt:b64e(salt),iter:ITER,check:await encJSON(key,'mindvault-ok')})}else await metaDel('crypto');
+    await metaSet('mode','browser');await startVault(new BrowserStore(key),!!key)}
+  catch(e){err.textContent='Error: '+e.message}finally{$('#btnCreateBrowser').disabled=false}};
+$('#newPass2').onkeydown=e=>{if(e.key==='Enter')$('#btnCreateBrowser').click()};
+$('#btnPickFolder').onclick=async()=>{const err=$('#folderErr');err.textContent='';
+  if(!window.showDirectoryPicker){err.textContent='Your browser does not support folder access. Use Chrome, Edge or Brave, or pick the encrypted vault.';return}
+  try{const dir=await showDirectoryPicker({mode:'readwrite',id:'mindvault'});await metaSet('dir',dir);await metaSet('mode','folder');await metaSet('welcomed',false);await startVault(new FolderStore(dir),false)}
+  catch(e){if(e.name!=='AbortError')err.textContent='Error: '+e.message}};
+async function unlock(){const err=$('#unlockErr');err.textContent='Unlocking…';$('#btnUnlock').disabled=true;
+  try{const c=await metaGet('crypto');const key=await deriveKey($('#unlockPass').value,b64d(c.salt),c.iter);
+    try{await decJSON(key,c.check)}catch{err.textContent='Wrong password';$('#unlockPass').select();return}
+    err.textContent='';await startVault(new BrowserStore(key),true)}
+  catch(e){err.textContent='Error: '+e.message}finally{$('#btnUnlock').disabled=false}}
+$('#btnUnlock').onclick=unlock;$('#unlockPass').onkeydown=e=>{if(e.key==='Enter')unlock()};
+$('#btnResetVault').onclick=async()=>{if(!confirm('Erase this encrypted vault and ALL notes in it? This cannot be undone.'))return;if(prompt('Type ERASE to confirm')!=='ERASE')return;
+  await idb('notes','readwrite',s=>s.clear());await metaDel('crypto');await metaDel('mode');await metaDel('welcomed');location.reload()};
+$('#btnReopen').onclick=async()=>{const err=$('#reopenErr');try{const dir=await metaGet('dir');if(await dir.requestPermission({mode:'readwrite'})!=='granted'){err.textContent='Permission was not granted.';return}await startVault(new FolderStore(dir),false)}catch(e){err.textContent='Could not open folder: '+e.message}};
+$('#btnForgetFolder').onclick=async()=>{await metaDel('mode');await metaDel('dir');location.reload()};
+
+(async function boot(){
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  applyPrefs();if(!window.showDirectoryPicker)$('#folderBadge').textContent='Not supported in this browser';
+  if(!window.crypto||!crypto.subtle){document.body.innerHTML='<p style="padding:30px">This browser cannot run MindVault securely (Web Crypto unavailable). Please open the file in Chrome, Edge, Firefox or Safari.</p>';return}
+  try{
+    const mode=await metaGet('mode');
+    if(mode==='browser'){if(await metaGet('crypto'))showGate('unlock');else await startVault(new BrowserStore(null),false)}
+    else if(mode==='folder'){const dir=await metaGet('dir');if(!dir)return showGate('welcome');$('#btnReopen').textContent=`Open “${dir.name}”`;
+      if(await dir.queryPermission({mode:'readwrite'})==='granted')await startVault(new FolderStore(dir),false);else showGate('folder')}
+    else showGate('welcome');
+  }catch(e){console.error(e);showGate('welcome');$('#newErr').textContent='Storage error: '+e.message}
+})();
+</script>
+</body>
+</html>
